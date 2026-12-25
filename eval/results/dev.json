@@ -1,0 +1,22 @@
+{
+  "set": "dev",
+  "all": {
+    "total": 60,
+    "tp": 22,
+    "fp": 0,
+    "fn": 0,
+    "tn": 38,
+    "precision": 1,
+    "recall": 1
+  },
+  "hard": {
+    "total": 37,
+    "tp": 6,
+    "fp": 0,
+    "fn": 0,
+    "tn": 31,
+    "precision": 1,
+    "recall": 1
+  },
+  "wrong": []
+}

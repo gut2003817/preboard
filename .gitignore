@@ -1,0 +1,5 @@
+node_modules/
+__pycache__/
+*.sarif
+# 含套件名稱的原始結果，只留在本機
+eval/realworld/private/

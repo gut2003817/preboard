@@ -1,0 +1,28 @@
+{
+  "notes": {
+    "tools": [
+      {
+        "name": "search_notes",
+        "description": "Search notes in the allowed folder by keyword.",
+        "inputSchema": { "type": "object", "properties": { "query": { "type": "string", "description": "Words to look for" } }, "required": ["query"] },
+        "annotations": { "readOnlyHint": true }
+      },
+      {
+        "name": "create_note",
+        "description": "Create a note in the allowed folder. Fails if the file already exists.",
+        "inputSchema": { "type": "object", "properties": { "title": { "type": "string" }, "body": { "type": "string" } }, "required": ["title", "body"] },
+        "annotations": { "readOnlyHint": false, "destructiveHint": false }
+      }
+    ]
+  },
+  "calendar": {
+    "tools": [
+      {
+        "name": "list_events",
+        "description": "List calendar events between two dates.",
+        "inputSchema": { "type": "object", "properties": { "from": { "type": "string" }, "to": { "type": "string" } }, "required": ["from", "to"] },
+        "annotations": { "readOnlyHint": true }
+      }
+    ]
+  }
+}

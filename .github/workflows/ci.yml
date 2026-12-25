@@ -1,0 +1,19 @@
+name: CI
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm test
+      - name: 測試集沒有被改過
+        run: sha256sum -c eval/data/test.sha256
+      - name: dist 和原始碼一致
+        run: npm run build && git diff --exit-code dist/index.html

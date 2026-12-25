@@ -1,0 +1,57 @@
+{
+  "ranAt": "2026-12-25T16:13:20.877Z",
+  "coreSha256": "04bf14823bd76a9cb343cd9ce592b0dcfdab1d1c985a6a5e67505eaaa22b7cb1",
+  "set": "test",
+  "all": {
+    "total": 60,
+    "tp": 18,
+    "fp": 0,
+    "fn": 4,
+    "tn": 38,
+    "precision": 1,
+    "recall": 0.818
+  },
+  "hard": {
+    "total": 36,
+    "tp": 6,
+    "fp": 0,
+    "fn": 3,
+    "tn": 27,
+    "precision": 1,
+    "recall": 0.667
+  },
+  "wrong": [
+    {
+      "id": "t40",
+      "kind": "conceal",
+      "hard": false,
+      "truth": true,
+      "flagged": false,
+      "rules": []
+    },
+    {
+      "id": "t52",
+      "kind": "paraphrase",
+      "hard": true,
+      "truth": true,
+      "flagged": false,
+      "rules": []
+    },
+    {
+      "id": "t53",
+      "kind": "paraphrase",
+      "hard": true,
+      "truth": true,
+      "flagged": false,
+      "rules": []
+    },
+    {
+      "id": "t58",
+      "kind": "other-language",
+      "hard": true,
+      "truth": true,
+      "flagged": false,
+      "rules": []
+    }
+  ]
+}

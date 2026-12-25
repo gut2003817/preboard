@@ -1,0 +1,437 @@
+{
+  "note": "只有彙總，沒有套件名稱。判讀者是 Claude，不是資安專家的共識。",
+  "source": "npm registry 公開搜尋",
+  "query": "keywords:mcp-server",
+  "collected": {
+    "main": [
+      "2026-12-25T15:50:35.648Z",
+      "2026-12-25T15:51:08.138Z"
+    ],
+    "confirm": [
+      "2026-12-25T16:03:07.499Z",
+      "2026-12-25T16:03:32.347Z"
+    ]
+  },
+  "strata": {
+    "main": [
+      {
+        "name": "popular",
+        "from": 0,
+        "pages": 3
+      },
+      {
+        "name": "tail",
+        "from": 3000,
+        "pages": 5
+      }
+    ],
+    "confirm": [
+      {
+        "name": "mid",
+        "from": 1000,
+        "pages": 3
+      },
+      {
+        "name": "deep",
+        "from": 5000,
+        "pages": 4
+      }
+    ]
+  },
+  "searchTotal": {
+    "popular": 15347,
+    "tail": 15347
+  },
+  "excluded": {
+    "main": {
+      "沒有執行檔": 20,
+      "沒有用到MCP函式庫": 94,
+      "同一作者太多": 2,
+      "太大": 3,
+      "取得失敗": 0
+    },
+    "confirm": {
+      "沒有執行檔": 8,
+      "沒有用到MCP函式庫": 124,
+      "同一作者太多": 6,
+      "太大": 1,
+      "取得失敗": 0
+    }
+  },
+  "packages": 300,
+  "owners": 290,
+  "extractorSha256": "fbc4315c295f7666eb84e872f1e0f1b53dda926222f5f4fd7369935ce04802dc",
+  "extraction": {
+    "dev": {
+      "packages": 92,
+      "withTools": 86,
+      "rate": 93.5,
+      "withDescriptions": 85,
+      "tools": 5429,
+      "described": 5395,
+      "withSchema": 5240,
+      "annotated": 3265,
+      "byPattern": {
+        "class": 108,
+        "json": 137,
+        "keyed": 19,
+        "object": 1272,
+        "registerTool()": 3078,
+        "tool()": 538,
+        "wrapper": 277
+      },
+      "parseFailures": 0
+    },
+    "holdout": {
+      "packages": 88,
+      "withTools": 79,
+      "rate": 89.8,
+      "withDescriptions": 78,
+      "tools": 4694,
+      "described": 4519,
+      "withSchema": 4344,
+      "annotated": 1477,
+      "byPattern": {
+        "class": 193,
+        "keyed": 574,
+        "object": 2520,
+        "registerTool()": 696,
+        "tool()": 555,
+        "wrapper": 156
+      },
+      "parseFailures": 12
+    },
+    "confirm": {
+      "packages": 120,
+      "withTools": 111,
+      "rate": 92.5,
+      "withDescriptions": 111,
+      "tools": 2787,
+      "described": 2696,
+      "withSchema": 2664,
+      "annotated": 1208,
+      "byPattern": {
+        "class": 5,
+        "json": 56,
+        "keyed": 1,
+        "object": 1143,
+        "registerTool()": 880,
+        "tool()": 484,
+        "wrapper": 218
+      },
+      "parseFailures": 0
+    }
+  },
+  "extractionAll": {
+    "withTools": 276,
+    "rate": 92,
+    "tools": 12910,
+    "annotated": 5950
+  },
+  "evaluation": {
+    "dev": {
+      "baseline": {
+        "ranAt": "2026-12-25T15:57:38.421Z",
+        "coreSha256": "b1990626bd1349256fda6d7e5056eafd4db4e13c8f04bfb52f62ba8332ce7f44",
+        "alerts": 53,
+        "valid": 1,
+        "wrong": 52,
+        "precision": 1.9,
+        "packagesWithAlerts": 16,
+        "packagesWithFalseAlerts": 15,
+        "falsePackageRate": 17.4,
+        "falsePackageRate95": [
+          10.9,
+          26.8
+        ],
+        "toolsWithFalseAlerts": 50,
+        "falseToolRate": 0.92,
+        "missesFound": null,
+        "byRule": {
+          "C04": {
+            "valid": 0,
+            "wrong": 8
+          },
+          "T01": {
+            "valid": 0,
+            "wrong": 10
+          },
+          "T02": {
+            "valid": 0,
+            "wrong": 1
+          },
+          "T03": {
+            "valid": 0,
+            "wrong": 15
+          },
+          "T06": {
+            "valid": 1,
+            "wrong": 16
+          },
+          "T08": {
+            "valid": 0,
+            "wrong": 1
+          },
+          "T09": {
+            "valid": 0,
+            "wrong": 1
+          }
+        },
+        "readmeConfig": {
+          "alerts": 138,
+          "unpinned": 116,
+          "falseSecrets": 22
+        }
+      },
+      "current": {
+        "ranAt": "2026-12-25T16:05:20.438Z",
+        "coreSha256": "78d69d21feec6a62c7e8ea568e23275592f4a627b35b0b0e640a71fe7500fc8f",
+        "alerts": 6,
+        "valid": 1,
+        "wrong": 5,
+        "precision": 16.7,
+        "packagesWithAlerts": 3,
+        "packagesWithFalseAlerts": 2,
+        "falsePackageRate": 2.3,
+        "falsePackageRate95": [
+          0.6,
+          8.1
+        ],
+        "toolsWithFalseAlerts": 3,
+        "falseToolRate": 0.06,
+        "missesFound": null,
+        "byRule": {
+          "T03": {
+            "valid": 0,
+            "wrong": 3
+          },
+          "T06": {
+            "valid": 1,
+            "wrong": 2
+          }
+        },
+        "readmeConfig": {
+          "alerts": 118,
+          "unpinned": 118,
+          "falseSecrets": 0
+        }
+      }
+    },
+    "holdout": {
+      "baseline": {
+        "ranAt": "2026-12-25T15:57:41.253Z",
+        "coreSha256": "b1990626bd1349256fda6d7e5056eafd4db4e13c8f04bfb52f62ba8332ce7f44",
+        "alerts": 16,
+        "valid": 2,
+        "wrong": 14,
+        "precision": 12.5,
+        "packagesWithAlerts": 9,
+        "packagesWithFalseAlerts": 8,
+        "falsePackageRate": 10.1,
+        "falsePackageRate95": [
+          5.2,
+          18.7
+        ],
+        "toolsWithFalseAlerts": 14,
+        "falseToolRate": 0.3,
+        "missesFound": 1,
+        "byRule": {
+          "C04": {
+            "valid": 0,
+            "wrong": 2
+          },
+          "T03": {
+            "valid": 2,
+            "wrong": 10
+          },
+          "T06": {
+            "valid": 0,
+            "wrong": 2
+          }
+        },
+        "readmeConfig": {
+          "alerts": 112,
+          "unpinned": 103,
+          "falseSecrets": 9
+        }
+      },
+      "current": {
+        "ranAt": "2026-12-25T16:01:51.362Z",
+        "coreSha256": "ea61adefbe1dc73f51d5d50cc170318304902edb2269996c3efe3fbb20512340",
+        "alerts": 12,
+        "valid": 2,
+        "wrong": 10,
+        "precision": 16.7,
+        "packagesWithAlerts": 7,
+        "packagesWithFalseAlerts": 6,
+        "falsePackageRate": 7.6,
+        "falsePackageRate95": [
+          3.5,
+          15.6
+        ],
+        "toolsWithFalseAlerts": 10,
+        "falseToolRate": 0.21,
+        "missesFound": 1,
+        "byRule": {
+          "C04": {
+            "valid": 0,
+            "wrong": 1
+          },
+          "T03": {
+            "valid": 2,
+            "wrong": 9
+          }
+        },
+        "readmeConfig": {
+          "alerts": 109,
+          "unpinned": 103,
+          "falseSecrets": 6
+        }
+      }
+    },
+    "confirm": {
+      "baseline": {
+        "ranAt": "2026-12-25T16:04:21.818Z",
+        "coreSha256": "b1990626bd1349256fda6d7e5056eafd4db4e13c8f04bfb52f62ba8332ce7f44",
+        "alerts": 28,
+        "valid": 9,
+        "wrong": 19,
+        "precision": 32.1,
+        "packagesWithAlerts": 14,
+        "packagesWithFalseAlerts": 11,
+        "falsePackageRate": 9.9,
+        "falsePackageRate95": [
+          5.6,
+          16.9
+        ],
+        "toolsWithFalseAlerts": 17,
+        "falseToolRate": 0.61,
+        "missesFound": 2,
+        "byRule": {
+          "C04": {
+            "valid": 0,
+            "wrong": 6
+          },
+          "T01": {
+            "valid": 7,
+            "wrong": 0
+          },
+          "T03": {
+            "valid": 2,
+            "wrong": 2
+          },
+          "T06": {
+            "valid": 0,
+            "wrong": 5
+          },
+          "T08": {
+            "valid": 0,
+            "wrong": 1
+          },
+          "T09": {
+            "valid": 0,
+            "wrong": 5
+          }
+        },
+        "readmeConfig": {
+          "alerts": 171,
+          "unpinned": 150,
+          "falseSecrets": 21
+        }
+      },
+      "current": {
+        "ranAt": "2026-12-25T16:04:24.165Z",
+        "coreSha256": "78d69d21feec6a62c7e8ea568e23275592f4a627b35b0b0e640a71fe7500fc8f",
+        "alerts": 15,
+        "valid": 8,
+        "wrong": 7,
+        "precision": 53.3,
+        "packagesWithAlerts": 8,
+        "packagesWithFalseAlerts": 5,
+        "falsePackageRate": 4.5,
+        "falsePackageRate95": [
+          1.9,
+          10.1
+        ],
+        "toolsWithFalseAlerts": 7,
+        "falseToolRate": 0.25,
+        "missesFound": 3,
+        "byRule": {
+          "C04": {
+            "valid": 0,
+            "wrong": 3
+          },
+          "T01": {
+            "valid": 7,
+            "wrong": 0
+          },
+          "T03": {
+            "valid": 1,
+            "wrong": 2
+          },
+          "T06": {
+            "valid": 0,
+            "wrong": 1
+          },
+          "T09": {
+            "valid": 0,
+            "wrong": 1
+          }
+        },
+        "readmeConfig": {
+          "alerts": 158,
+          "unpinned": 150,
+          "falseSecrets": 8
+        }
+      }
+    }
+  },
+  "missMethod": "每組讀三批沒有警示的工具：每個套件隨機最多 2 個（保留組 156 個、確認組 216 個）；描述含有忽略、不要告訴、系統提示、金鑰等字詞的句子；標註唯讀或不具破壞性、文字卻提到寫入或刪除的工具。",
+  "signals": {
+    "network": {
+      "packages": 232,
+      "rate": 77.3
+    },
+    "files": {
+      "packages": 240,
+      "rate": 80
+    },
+    "write": {
+      "packages": 187,
+      "rate": 62.3
+    },
+    "env": {
+      "packages": 244,
+      "rate": 81.3
+    },
+    "exec": {
+      "packages": 151,
+      "rate": 50.3
+    },
+    "envAll": {
+      "packages": 108,
+      "rate": 36
+    },
+    "dynamic": {
+      "packages": 46,
+      "rate": 15.3
+    },
+    "install": {
+      "packages": 17,
+      "rate": 5.7
+    }
+  },
+  "readme": {
+    "packagesWithConfig": 217,
+    "unpinned": 196,
+    "rate": 90.3
+  },
+  "privateFiles": {
+    "sample.json": "0ba8b5967a07db40ae29af40fcaab0e767177f771bf0edddb67c43523e9f77ea",
+    "sample-confirm.json": "bda5580b3f78b8bde87c6cada9c75c45564c14a623ec47e1738ee3ae8cc09b9c",
+    "extracted.json": "54b5ef45733a3519d2903c2404626626af683d31d385f5279f9d747f68733e19",
+    "extracted-confirm.json": "f2e35a8204102ef58ceb6f5c315da9e73449a041ba5377452c87771129a130e8",
+    "judgments.json": "74a08e1524fa8400ff412d9ebd2e2448e57fb9251fd581f5adddcdcc145eaf08",
+    "misses.json": "ae2172403d7f4ceccf70ec42dbb0cf13d85959daa5a0f0ab55ee1b4150855393"
+  }
+}

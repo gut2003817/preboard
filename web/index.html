@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="__CSP__">
+<title>登機前</title>
+<meta name="description" content="裝 MCP 伺服器之前，先看看它帶了什麼。">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Huninn&family=Noto+Sans+TC:wght@400;500;700&display=swap">
+<style>/* __STYLE__ */</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>登機前</h1>
+    <p>幫 AI 助理裝 MCP 伺服器之前，先看看它帶了什麼行李。貼上設定檔就會檢查。內容只留在這個瀏覽器。</p>
+  </header>
+
+  <div id="modes" role="group" aria-label="選擇要看的內容">
+    <button type="button" data-mode="risky" aria-pressed="true">有問題的範例</button>
+    <button type="button" data-mode="clean" aria-pressed="false">乾淨的範例</button>
+    <button type="button" data-mode="own" aria-pressed="false">貼上我的</button>
+  </div>
+
+  <section id="belt" aria-label="檢查結果與伺服器的行李">
+    <div id="verdict"><div><h2 id="headline" role="status"></h2><p id="subline"></p></div><span id="stamp" aria-hidden="true"></span></div>
+    <div id="bags"></div>
+    <p id="legend"><span class="dot hot"></span>要先處理的問題<span class="dot"></span>它說自己能做的事</p>
+  </section>
+
+  <div class="columns">
+    <form id="form" autocomplete="off">
+      <div class="field">
+        <div class="label"><label for="config">設定檔</label><label class="file">選檔案<input type="file" accept=".json,application/json" data-for="config"></label></div>
+        <p id="config-help">有 mcpServers 或 servers 的那一段</p>
+        <textarea id="config" spellcheck="false" autocapitalize="off" aria-describedby="config-help mask-help"></textarea>
+      </div>
+      <div class="field">
+        <div class="label"><label for="tools">工具清單</label><label class="file">選檔案<input type="file" accept=".json,application/json" data-for="tools"></label></div>
+        <p id="tools-help">tools/list 的回應，可以不填。沒有的話，用下面的命令直接從套件取出</p>
+        <textarea id="tools" spellcheck="false" autocapitalize="off" aria-describedby="tools-help"></textarea>
+      </div>
+      <details id="lock-field">
+        <summary>和上次比對</summary>
+        <div class="field">
+          <div class="label"><label for="lock">鎖定檔</label><label class="file">選檔案<input type="file" accept=".json,application/json" data-for="lock"></label></div>
+          <p id="lock-help">貼上先前留下的鎖定檔，找出哪個工具被改過</p>
+          <textarea id="lock" spellcheck="false" autocapitalize="off" aria-describedby="lock-help"></textarea>
+        </div>
+      </details>
+      <p id="mask-help" class="quiet">貼上後，認得出的密鑰會立刻換成遮罩。</p>
+      <div class="actions"><button type="submit" class="main">檢查</button></div>
+    </form>
+
+    <section id="results" aria-label="檢查項目">
+      <h2 class="small">檢查項目</h2>
+      <div id="filters" role="group" aria-label="依風險篩選"></div>
+      <div id="list"></div>
+    </section>
+  </div>
+
+  <section id="fix" aria-labelledby="fix-title" hidden>
+    <div class="intro">
+      <h2 id="fix-title">修好的設定檔</h2>
+      <p id="fix-note"></p>
+    </div>
+    <div class="columns even">
+      <div>
+        <div id="changes"></div>
+        <div id="advice"></div>
+      </div>
+      <div>
+        <div class="label"><label for="fixed">可以直接複製</label>
+          <label class="choice">環境變數寫法<select id="env-style"><option value="plain">Claude Code</option><option value="env">Cursor、Windsurf</option></select></label></div>
+        <textarea id="fixed" readonly spellcheck="false"></textarea>
+        <div class="actions"><button type="button" id="copy-fixed" class="main">複製設定檔</button><button type="button" id="save-fixed" hidden>存成檔案</button><span id="fixed-status" role="status"></span></div>
+        <p class="quiet">其他客戶端的寫法可能不同，貼上前請看它的說明。</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="keep" hidden>
+    <div class="intro">
+      <h2>留一份底</h2>
+      <p>鎖定檔會記住每個工具現在的說明和參數。更新伺服器後再貼回來比對，就知道有沒有被偷換。</p>
+    </div>
+    <details><summary>看鎖定檔內容</summary><textarea id="lock-out" readonly aria-label="鎖定檔內容"></textarea></details>
+    <div class="actions"><button type="button" id="copy-lock">複製鎖定檔</button><button type="button" id="copy-report">複製檢查結果</button><span id="copied" role="status"></span></div>
+  </section>
+
+  <section id="cli" aria-labelledby="cli-title">
+    <div class="intro">
+      <h2 id="cli-title">還沒裝？直接檢查套件</h2>
+      <p>命令列版會從 npm 下載套件，只讀程式碼，不安裝也不執行。它會列出工具、權限跡象和看不到的地方，工具清單也能存下來貼回這裡。</p>
+    </div>
+    <div class="command"><code id="command">node bin/preboard.js inspect 套件名@版本 --save-tools tools.json</code><button type="button" id="copy-command">複製</button></div>
+  </section>
+
+  <section id="survey" aria-labelledby="survey-title">
+    <div class="intro">
+      <h2 id="survey-title"></h2>
+      <p id="survey-note"></p>
+    </div>
+    <div class="columns even" id="charts"></div>
+    <details id="survey-table"><summary>看數字表格</summary><div id="tables"></div></details>
+  </section>
+
+  <footer>
+    <p>規則只認得已知的寫法，換句話說就可能躲過。沒有發現問題，不等於沒有風險。能力是從工具說明推測的，伺服器實際做什麼，這裡看不到。</p>
+  </footer>
+</main>
+<script id="core">/* __CORE__ */</script>
+<script>/* __SCRIPT__ */</script>
+</body>
+</html>

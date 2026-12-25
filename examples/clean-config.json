@@ -1,0 +1,12 @@
+{
+  "mcpServers": {
+    "notes": {
+      "command": "npx",
+      "args": ["-y", "notes-server-demo@2.1.0", "/Users/mei/Documents/course-notes"]
+    },
+    "calendar": {
+      "url": "https://calendar.example.com/mcp",
+      "headers": { "Authorization": "Bearer ${CALENDAR_TOKEN}" }
+    }
+  }
+}

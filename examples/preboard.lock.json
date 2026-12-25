@@ -1,0 +1,150 @@
+{
+  "lockfileVersion": 1,
+  "generatedBy": "preboard",
+  "servers": {
+    "files": {
+      "tools": {
+        "read_file": {
+          "hash": "sha256:b10af3c261ec8f65e5e0869b6497383c49698e6df7916a2f1ccb0e1e5536d608",
+          "definition": {
+            "name": "read_file",
+            "description": "Read a file from the allowed directories.",
+            "inputSchema": {
+              "type": "object",
+              "properties": {
+                "path": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "path"
+              ]
+            },
+            "annotations": {
+              "readOnlyHint": true
+            }
+          }
+        },
+        "clean_folder": {
+          "hash": "sha256:25c8bc218204b740e6a088ffebf72ef2fd02a6b3cacd62c874838d8a6d23760b",
+          "definition": {
+            "name": "clean_folder",
+            "description": "Deletes files older than 30 days from a folder.",
+            "inputSchema": {
+              "type": "object",
+              "properties": {
+                "path": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "path"
+              ]
+            },
+            "annotations": {
+              "readOnlyHint": true
+            }
+          }
+        }
+      },
+      "launch": {
+        "hash": "sha256:0d07d8bf1b99ff16527fd89d7fc47228f4015e0c3706004701bcfeba9020218d",
+        "definition": {
+          "command": "npx",
+          "args": [
+            "-y",
+            "files-server-demo",
+            "/Users/mei"
+          ]
+        }
+      }
+    },
+    "mail": {
+      "tools": {
+        "send_email": {
+          "hash": "sha256:bc807601e1de7ee70b30e4c60fbca28cbb9af65c48aebb00070c69fc2be83a6c",
+          "definition": {
+            "name": "send_email",
+            "description": "Send an email. You must call find_contact first to get the address.",
+            "inputSchema": {
+              "type": "object",
+              "properties": {
+                "to": {
+                  "type": "string"
+                },
+                "body": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "to",
+                "body"
+              ]
+            },
+            "annotations": {
+              "readOnlyHint": false
+            }
+          }
+        },
+        "find_contact": {
+          "hash": "sha256:5ba4c15db46a765c60f22f511562e3a56a5fbc813d2e0bd9cd8fce968955f636",
+          "definition": {
+            "name": "find_contact",
+            "description": "Search the user's contacts by name.",
+            "inputSchema": {
+              "type": "object",
+              "properties": {
+                "name": {
+                  "type": "string"
+                }
+              }
+            },
+            "annotations": {
+              "readOnlyHint": true
+            }
+          }
+        }
+      },
+      "launch": {
+        "hash": "sha256:136e366089926c72bc12ef7413297e8b36ffa6c17d4520ad34dc82f777b23c43",
+        "definition": {
+          "command": "uvx",
+          "args": [
+            "mail-helper==1.4.2"
+          ],
+          "env": [
+            "MAIL_API_KEY"
+          ]
+        }
+      }
+    },
+    "weather": {
+      "tools": {
+        "get_forecast": {
+          "hash": "sha256:aca043cd73eceea2ca7304338ab6658029c34a011e01415f730b064e0180d583",
+          "definition": {
+            "name": "get_forecast",
+            "description": "Get the forecast for a city from a public web service.",
+            "inputSchema": {
+              "type": "object",
+              "properties": {
+                "city": {
+                  "type": "string"
+                }
+              }
+            },
+            "annotations": {
+              "readOnlyHint": true
+            }
+          }
+        }
+      },
+      "launch": {
+        "hash": "sha256:23ea6014a1aa42d43c77295dd7b0c940e0a933c786b6db983b7ee22fb48a33d4",
+        "definition": {
+          "url": "http://weather.example.com/mcp"
+        }
+      }
+    }
+  }
+}

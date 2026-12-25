@@ -1,0 +1,16 @@
+{
+  "mcpServers": {
+    "files": {
+      "command": "npx",
+      "args": ["-y", "files-server-demo", "/Users/mei"]
+    },
+    "mail": {
+      "command": "uvx",
+      "args": ["mail-helper==1.4.2"],
+      "env": { "MAIL_API_KEY": "demo-7f3kq9z2mv81" }
+    },
+    "weather": {
+      "url": "http://weather.example.com/mcp"
+    }
+  }
+}

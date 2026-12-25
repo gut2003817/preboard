@@ -1,0 +1,32 @@
+# 放到你自己 repo 的 .github/workflows/mcp-check.yml
+# 每次改到 MCP 設定時檢查，結果會出現在 Security 分頁的 Code scanning
+name: MCP 設定檢查
+on:
+  pull_request:
+    paths: ['.mcp.json', 'mcp-tools.json', 'preboard.lock.json']
+permissions:
+  contents: read
+  security-events: write
+jobs:
+  preboard:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          # 換成你放這個工具的 repo，ref 請填完整的 commit，不要填分支
+          repository: OWNER/preboard
+          ref: COMMIT_SHA
+          path: .preboard
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: 檢查
+        run: node .preboard/bin/preboard.js scan --config .mcp.json --sarif -o preboard.sarif
+      # 檢查有高風險時上一步會失敗，但結果還是要上傳
+      - uses: github/codeql-action/upload-sarif@v3
+        if: ${{ !cancelled() && hashFiles('preboard.sarif') != '' }}
+        with:
+          sarif_file: preboard.sarif
+      # 有提交工具清單與鎖定檔時，把這一步打開
+      # - run: node .preboard/bin/preboard.js verify --lock preboard.lock.json --tools mcp-tools.json

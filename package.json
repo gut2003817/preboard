@@ -1,0 +1,20 @@
+{
+  "name": "preboard-mcp",
+  "version": "0.2.0",
+  "description": "登機前：裝 MCP 伺服器之前，先靜態檢查設定檔、工具描述與套件內容",
+  "type": "module",
+  "license": "MIT",
+  "private": true,
+  "engines": {
+    "node": ">=22.13"
+  },
+  "bin": {
+    "preboard": "bin/preboard.js"
+  },
+  "scripts": {
+    "test": "node --test test/*.test.js",
+    "build": "node scripts/build.mjs",
+    "eval:dev": "node eval/run.mjs dev",
+    "eval:perf": "node eval/perf.mjs"
+  }
+}
