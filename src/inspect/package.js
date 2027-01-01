@@ -28,6 +28,7 @@ export function readPackage({ files, entries = [], unsafe = [], skipped = [] }) 
     // 沒看到的部分要說清楚，不能讓人以為全部檢查過
     blind: {
       failed: stats.failed,
+      typescript: stats.typescript,
       tooLarge: [...stats.tooLarge, ...skipped.map((s) => s.path)],
       nativeFiles: entries.filter((e) => /\.(?:node|wasm|so|dll|dylib|exe)$/i.test(e.path)).map((e) => e.path),
       parsed: stats.parsed,

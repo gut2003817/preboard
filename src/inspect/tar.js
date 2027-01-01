@@ -1,8 +1,8 @@
 // 讀 npm 的 .tgz。內容只留在記憶體，從頭到尾不寫檔。
+// 命令列和網頁共用這一份，所以只用兩邊都有的功能：Uint8Array、TextDecoder、DecompressionStream。
 // 壓縮檔裡的路徑由對方決定。只要不落地，「../../」與符號連結就沒有東西可以覆寫。
 // 但有這種路徑本身就不正常，所以仍要記下來告訴使用者。
 
-import { gunzipSync } from 'node:zlib';
 import { InputError } from '../core/json.js';
 
 export const LIMITS = {
@@ -25,17 +25,19 @@ export function unsafePath(path) {
 }
 
 /**
- * @returns {{files: Map<string, string>, entries: {path: string, size: number}[],
- *   unsafe: {path: string, reason: string}[], skipped: {path: string, reason: string}[]}}
+ * @param {Uint8Array} buffer
+ * @returns {Promise<{files: Map<string, string>, entries: {path: string, size: number}[],
+ *   unsafe: {path: string, reason: string}[], skipped: {path: string, reason: string}[]}>}
  */
-export function readTarball(buffer, limits = LIMITS) {
+export async function readTarball(buffer, limits = LIMITS) {
   if (buffer.length > limits.packed) throw new InputError(`套件壓縮檔超過 ${mb(limits.packed)} MB，沒有檢查`);
   let tar;
   try {
-    // 上限交給 zlib 執行，壓縮炸彈會在展開途中就停下來
-    tar = gunzipSync(buffer, { maxOutputLength: limits.unpacked });
+    const unpacked = new Blob([buffer]).stream().pipeThrough(new DecompressionStream('gzip'));
+    // 邊展開邊算大小，壓縮炸彈會在途中就停下來
+    tar = await collect(unpacked, limits.unpacked, `解開後超過 ${mb(limits.unpacked)} MB，沒有檢查`);
   } catch (error) {
-    if (error.code === 'ERR_BUFFER_TOO_LARGE') throw new InputError(`解開後超過 ${mb(limits.unpacked)} MB，沒有檢查`);
+    if (error instanceof InputError) throw error;
     throw new InputError('這不是完整的 .tgz 檔');
   }
 
@@ -60,7 +62,7 @@ export function readTarball(buffer, limits = LIMITS) {
     if (type === 'g') continue;
     if (type === 'L') { next.path = text(body); continue; }
     if (type === 'K') continue;
-    const prefix = header.toString('latin1', 257, 262) === 'ustar' ? text(header.subarray(345, 500)) : '';
+    const prefix = text(header.subarray(257, 262)) === 'ustar' ? text(header.subarray(345, 500)) : '';
     const raw = next.path ?? (prefix ? `${prefix}/` : '') + text(header.subarray(0, 100));
     next = {};
     if (type === '5') continue;
@@ -78,14 +80,35 @@ export function readTarball(buffer, limits = LIMITS) {
     if (textBytes + size > limits.text) { out.skipped.push({ path, reason: '文字總量太大' }); continue; }
     textBytes += size;
     // 同名檔案以後面的為準，和 npm 安裝時的結果一致
-    out.files.set(path, body.toString('utf8'));
+    out.files.set(path, utf8(body));
   }
   if (!out.entries.length && !out.unsafe.length) throw new InputError('壓縮檔裡沒有檔案');
   return out;
 }
 
 const mb = (n) => Math.round(n / 1_000_000);
-const text = (bytes) => { const end = bytes.indexOf(0); return bytes.toString('utf8', 0, end < 0 ? bytes.length : end); };
+// 保留開頭的 BOM，和 Node 讀檔的結果一致
+const decoder = new TextDecoder('utf-8', { ignoreBOM: true });
+const utf8 = (bytes) => decoder.decode(bytes);
+const text = (bytes) => { const end = bytes.indexOf(0); return utf8(end < 0 ? bytes : bytes.subarray(0, end)); };
+
+/** 把串流收成一整塊，超過上限就停。不相信對方宣稱的大小 */
+export async function collect(stream, limit, tooLarge) {
+  const chunks = [];
+  let size = 0;
+  const reader = stream.getReader();
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    size += value.length;
+    if (size > limit) { reader.cancel().catch(() => {}); throw new InputError(tooLarge); }
+    chunks.push(value);
+  }
+  const out = new Uint8Array(size);
+  let at = 0;
+  for (const chunk of chunks) { out.set(chunk, at); at += chunk.length; }
+  return out;
+}
 
 function number(header, offset, length) {
   // 最高位元為 1 時是二進位寫法，用在很大的檔案。這種大小一定超過上限
@@ -104,9 +127,9 @@ function pax(body) {
   const out = {};
   for (let at = 0; at < body.length;) {
     const space = body.indexOf(32, at);
-    const length = Number(body.toString('latin1', at, space));
+    const length = Number(utf8(body.subarray(at, Math.max(at, space))));
     if (space < 0 || !Number.isInteger(length) || length <= 0) break;
-    const record = body.toString('utf8', space + 1, at + length - 1);
+    const record = utf8(body.subarray(space + 1, at + length - 1));
     const equals = record.indexOf('=');
     const [key, value] = [record.slice(0, equals), record.slice(equals + 1)];
     if (key === 'path') out.path = value;

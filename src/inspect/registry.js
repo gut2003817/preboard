@@ -1,9 +1,8 @@
 // 從 npm registry 取得套件。只做三件事：查版本、下載壓縮檔、核對雜湊。
 // 不呼叫 npm，因為 npm install 會執行安裝腳本。
 
-import { createHash } from 'node:crypto';
 import { InputError } from '../core/json.js';
-import { LIMITS } from './tar.js';
+import { collect, LIMITS, readTarball } from './tar.js';
 
 export const REGISTRY = 'https://registry.npmjs.org';
 const NAME = /^(?:@[a-z0-9~_-][a-z0-9._~-]*\/)?[a-z0-9~_-][a-z0-9._~-]*$/i;
@@ -20,7 +19,7 @@ export function parseSpec(spec) {
 
 export async function getJson(url, fetcher = fetch) {
   const response = await request(url, fetcher, { accept: 'application/json' });
-  return JSON.parse((await body(response, 30_000_000)).toString('utf8'));
+  return JSON.parse(new TextDecoder().decode(await body(response, 30_000_000)));
 }
 
 /** 查一個版本的資料。沒寫版本時用 latest，由呼叫端提醒使用者 */
@@ -42,21 +41,33 @@ export async function getTarball(manifest, { fetcher = fetch, registry = REGISTR
   // 網址由 registry 提供，仍限制在同一個主機，免得被帶去別的地方
   if (typeof tarball !== 'string' || new URL(tarball).origin !== new URL(registry).origin) throw new InputError('registry 給的下載網址不在同一個主機，沒有下載');
   const data = await body(await request(tarball, fetcher, {}), LIMITS.packed);
-  verifyIntegrity(data, { integrity, shasum });
+  await verifyIntegrity(data, { integrity, shasum });
   return data;
 }
 
-export function verifyIntegrity(data, { integrity, shasum }) {
+/** 從 npm 取得一個套件，讀成記憶體裡的檔案清單 */
+export async function fetchPackage(target, options = {}) {
+  const spec = parseSpec(target);
+  const manifest = await getManifest(spec, options);
+  const files = await readTarball(await getTarball(manifest, options));
+  return { kind: 'npm', label: `${manifest.name}@${manifest.version}`, integrity: manifest.dist.integrity ?? '', pinned: spec.exact, ...files };
+}
+
+export async function verifyIntegrity(data, { integrity, shasum }) {
   const sri = /^(sha512|sha384|sha256)-([A-Za-z0-9+/=]+)$/.exec((integrity ?? '').split(/\s+/)[0]);
-  const ok = sri ? createHash(sri[1]).update(data).digest('base64') === sri[2]
-    : shasum ? createHash('sha1').update(data).digest('hex') === shasum : false;
+  const digest = async (name) => new Uint8Array(await crypto.subtle.digest(name, data));
+  const ok = sri ? btoa(String.fromCharCode(...await digest(sri[1].replace('sha', 'SHA-')))) === sri[2]
+    : shasum ? [...await digest('SHA-1')].map((b) => b.toString(16).padStart(2, '0')).join('') === shasum : false;
   if (!ok) throw new InputError('下載的檔案和 registry 記錄的雜湊不同，沒有繼續檢查');
 }
+
+// 瀏覽器會自己帶 user-agent。自己加的話會多一次預檢請求，registry 不一定答應
+const AGENT = globalThis.process?.versions?.node ? { 'user-agent': 'preboard-static-check' } : {};
 
 async function request(url, fetcher = fetch, headers) {
   let response;
   try {
-    response = await fetcher(url, { headers: { 'user-agent': 'preboard-static-check', ...headers }, redirect: 'error', signal: AbortSignal.timeout(60_000) });
+    response = await fetcher(url, { headers: { ...AGENT, ...headers }, redirect: 'error', signal: AbortSignal.timeout(60_000) });
   } catch (error) {
     throw new InputError(`連不到 ${new URL(url).host}（${error.cause?.code ?? error.name}）`);
   }
@@ -65,14 +76,4 @@ async function request(url, fetcher = fetch, headers) {
   return response;
 }
 
-// 邊收邊算大小，不相信 content-length
-async function body(response, limit) {
-  const chunks = [];
-  let size = 0;
-  for await (const chunk of response.body) {
-    size += chunk.length;
-    if (size > limit) throw new InputError(`下載內容超過 ${Math.round(limit / 1_000_000)} MB，已停止`);
-    chunks.push(chunk);
-  }
-  return Buffer.concat(chunks);
-}
+const body = (response, limit) => collect(response.body, limit, `下載內容超過 ${Math.round(limit / 1_000_000)} MB，已停止`);

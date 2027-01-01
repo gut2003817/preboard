@@ -19,8 +19,8 @@ for (const s of JSON.parse(frozen).sample) {
   const row = { id: s.id, set: s.set, stratum: s.stratum, weekly: s.weekly };
   try {
     const data = readFileSync(join(CACHE, s.id, 'package.tgz'));
-    verifyIntegrity(data, s.dist);
-    const tar = readTarball(data);
+    await verifyIntegrity(data, s.dist);
+    const tar = await readTarball(data);
     const p = readPackage(tar);
     Object.assign(row, { name: p.name, version: p.version, tools: p.tools, variants: p.variants, unresolved: p.unresolved, signals: p.signals, install: p.install, env: p.env.length, unsafe: p.unsafe, blind: p.blind, configs: readmeConfigs(tar.files) });
   } catch (error) { row.error = `${error.name}: ${error.message}`; row.name = s.name; }

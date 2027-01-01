@@ -3,7 +3,7 @@
 // 直接在原文的位置上替換，所以排版、註解與鍵的順序都不會變。
 
 import { InputError, parseJson, pointer, wrapFragment } from './json.js';
-import { checkConfig, findPackage, readServers, splitCommand } from './config-rules.js';
+import { checkConfig, findPackage, readServers, runnerPackage, splitCommand } from './config-rules.js';
 import { createMasker, findSecrets, maskLoose, maskTokens } from './secrets.js';
 import { visible } from './text.js';
 
@@ -22,6 +22,12 @@ export function unpinnedPackages(text) {
     if (pkg?.kind) out.set(pkg.key, { key: pkg.key, kind: pkg.kind, name: pkg.bare, wanted: pkg.wanted });
   }
   return [...out.values()];
+}
+
+/** 設定檔會執行的 npm 套件，鎖了版本的也算。網頁用這份清單讓人逐個拆開來看 */
+export function npmPackages(text) {
+  const names = read(text).servers.map(({ entry }) => runnerPackage(startTokens(entry))).filter((p) => p?.kind === 'npm' && /^(?:@[\w.~-]+\/)?[\w.~-]+(?:@[\w.+-]+)?$/.test(p.name)).map((p) => p.name);
+  return [...new Set(names)];
 }
 
 /**
@@ -102,13 +108,18 @@ function read(text) {
 }
 
 // 找出套件名稱寫在哪一格。經過 shell 的整段指令不改，免得動到引號
+const argsOf = (entry) => (Array.isArray(entry.args) ? entry.args.map(String) : []);
+
+// Windows 常寫成 cmd /c npx …，拿掉外面那層
+function startTokens(entry) {
+  if (typeof entry.command !== 'string' || !entry.command) return [];
+  const tokens = splitCommand(entry.command, argsOf(entry));
+  return /^cmd(?:\.exe)?$/i.test(tokens[0]) && /^\/c$/i.test(tokens[1] ?? '') ? tokens.slice(2) : tokens;
+}
+
 function locate(entry) {
-  const args = Array.isArray(entry.args) ? entry.args.map(String) : [];
-  const command = typeof entry.command === 'string' ? entry.command : '';
-  if (!command) return null;
-  const tokens = splitCommand(command, args);
-  const wrapper = /^cmd(?:\.exe)?$/i.test(tokens[0]) && /^\/c$/i.test(tokens[1] ?? '');
-  const pkg = findPackage(wrapper ? tokens.slice(2) : tokens);
+  const args = argsOf(entry);
+  const pkg = findPackage(startTokens(entry));
   if (!pkg?.kind || /[<>${}]/.test(pkg.name)) return null;
   const index = args.findIndex((a) => a === pkg.name || a.endsWith(`=${pkg.name}`));
   const sub = index >= 0 ? ['args', index] : ['command'];

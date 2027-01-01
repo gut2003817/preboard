@@ -131,6 +131,16 @@ const FLAGS_WITH_VALUE = new Set(['--registry', '--python', '-p', '--with', '--i
 export function findPackage(tokens) {
   const first = basename(tokens[0] ?? '');
   if (first === 'docker' || first === 'podman') return findImage(tokens);
+  const { name, kind } = runnerPackage(tokens) ?? {};
+  if (!name) return null;
+  if (/^(?:git\+|https?:|github:)/i.test(name)) return /[@#][0-9a-f]{40}\b/i.test(name) ? null : { name, note: '直接從網址安裝，而且沒有指定 commit。' };
+  const pinned = kind === 'npm' ? /.@v?\d+\.\d+\.\d+(?:[-+][\w.-]+)?$/.test(name) : /(?:===?|@)\d+(?:\.\d+)+[\w.+-]{0,60}$/.test(name);
+  return pinned ? null : { name, kind };
+}
+
+/** npx、uvx 這類指令要執行哪個套件，不管有沒有鎖版本。本機路徑回傳 null */
+export function runnerPackage(tokens) {
+  const first = basename(tokens[0] ?? '');
   let kind = RUNNERS[first];
   let list = tokens.slice(1);
   if (!kind) {
@@ -148,9 +158,7 @@ export function findPackage(tokens) {
     else if (!list[i].startsWith('-')) name = list[i];
   }
   if (!name || /^(?:\.{0,2}[\\/]|~|file:|[a-z]:\\|\$)/i.test(name)) return null;
-  if (/^(?:git\+|https?:|github:)/i.test(name)) return /[@#][0-9a-f]{40}\b/i.test(name) ? null : { name, note: '直接從網址安裝，而且沒有指定 commit。' };
-  const pinned = kind === 'npm' ? /.@v?\d+\.\d+\.\d+(?:[-+][\w.-]+)?$/.test(name) : /(?:===?|@)\d+(?:\.\d+)+[\w.+-]{0,60}$/.test(name);
-  return pinned ? null : { name, kind };
+  return { name, kind };
 }
 
 const DOCKER_SWITCHES = /^(?:-[itdP]+|--(?:rm|init|privileged|interactive|tty|detach|read-only|publish-all|no-healthcheck|oom-kill-disable|quiet))$/;

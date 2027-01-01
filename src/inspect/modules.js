@@ -1,8 +1,6 @@
 // 把套件裡的 JS/TS 解析成語法樹，並記下每個名稱在哪裡宣告。
 // 只解析文字，不 import、不執行。
 
-import * as nodeModule from 'node:module';
-import { posix } from 'node:path';
 import { parse } from '../vendor/acorn/acorn.mjs';
 import { isObject } from '../core/json.js';
 
@@ -14,13 +12,14 @@ const FILE_LIMIT = 10_000_000;
 /** 從 package.json 的執行檔與入口開始，沿著 import 找到實際用得到的檔案，再補上其餘的 */
 export function loadModules(files, manifest) {
   const modules = new Map();
-  const stats = { parsed: 0, failed: [], tooLarge: [], bundledDependencies: 0 };
+  const stats = { parsed: 0, failed: [], typescript: [], tooLarge: [], bundledDependencies: 0 };
   let used = 0;
   const load = (path, reachable) => {
-    if (modules.has(path) || stats.failed.includes(path) || stats.tooLarge.includes(path)) return null;
+    if (modules.has(path) || stats.failed.includes(path) || stats.typescript.includes(path) || stats.tooLarge.includes(path)) return null;
     const code = files.get(path);
     if (code.length > FILE_LIMIT || used + code.length > SOURCE_LIMIT) { stats.tooLarge.push(path); return null; }
     used += code.length;
+    if (TYPESCRIPT.test(path) && !stripTypes) { stats.typescript.push(path); return null; }
     const ast = parseCode(code, path);
     if (!ast) { stats.failed.push(path); return null; }
     stats.parsed++;
@@ -70,18 +69,30 @@ function bundledEntry(files, source) {
 
 export function resolveFile(files, from, source) {
   if (!source.startsWith('.')) return null;
-  const base = posix.normalize(posix.join(posix.dirname(from), source));
+  const base = joinPath(from, source);
   const swapped = base.replace(/\.([cm]?)js$/, '.$1ts');
   return [base, `${base}.js`, `${base}.mjs`, `${base}.cjs`, `${base}.ts`, swapped, `${base}.json`, `${base}/index.js`, `${base}/index.ts`, `${base}/index.mjs`].find((p) => files.has(p)) ?? null;
 }
 
+// 套件裡的路徑一律用 /，和作業系統無關
+function joinPath(from, source) {
+  const out = [];
+  for (const part of [...from.split('/').slice(0, -1), ...source.split('/')]) {
+    if (!part || part === '.') continue;
+    if (part === '..' && out.length && out.at(-1) !== '..') out.pop();
+    else out.push(part);
+  }
+  return out.join('/');
+}
+
+const TYPESCRIPT = /\.[cm]?tsx?$/i;
+// Node 內建的型別移除，不需要另外裝 TypeScript。瀏覽器沒有這個功能，遇到時要說看不到
+const stripTypes = globalThis.process?.getBuiltinModule?.('node:module')?.stripTypeScriptTypes;
+
 function parseCode(code, path) {
   let source = code;
-  if (/\.[cm]?tsx?$/i.test(path)) {
-    // Node 內建的型別移除，不需要另外裝 TypeScript
-    const strip = nodeModule.stripTypeScriptTypes;
-    if (!strip) return null;
-    try { source = strip(code, { mode: 'transform' }); } catch { return null; }
+  if (TYPESCRIPT.test(path)) {
+    try { source = stripTypes(code, { mode: 'transform' }); } catch { return null; }
   }
   for (const sourceType of ['module', 'script']) {
     try {

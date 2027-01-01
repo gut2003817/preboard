@@ -3,7 +3,7 @@
 import { closeSync, constants, fstatSync, lstatSync, openSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
 import { InputError } from '../core/json.js';
-import { getManifest, getTarball, parseSpec } from './registry.js';
+import { fetchPackage } from './registry.js';
 import { isTextFile, LIMITS, readTarball } from './tar.js';
 
 const SKIP_FOLDERS = new Set(['node_modules', '.git', 'coverage']);
@@ -13,14 +13,11 @@ export async function openSource(target, options = {}) {
   if (stat?.isDirectory()) return { kind: 'folder', label: target, ...readFolder(target) };
   if (stat?.isFile()) {
     if (stat.size > LIMITS.packed) throw new InputError('壓縮檔太大，沒有檢查');
-    return { kind: 'file', label: target, ...readTarball(readFileSync(target)) };
+    return { kind: 'file', label: target, ...await readTarball(readFileSync(target)) };
   }
   // 看起來是路徑卻不存在時，不要拿去問 npm
   if (/^(?:[./~\\]|[a-z]:[\\/])|\.t?gz$/i.test(target)) throw new InputError('找不到這個檔案或資料夾');
-  const spec = parseSpec(target);
-  const manifest = await getManifest(spec, options);
-  const files = readTarball(await getTarball(manifest, options));
-  return { kind: 'npm', label: `${manifest.name}@${manifest.version}`, integrity: manifest.dist.integrity ?? '', pinned: spec.exact, ...files };
+  return fetchPackage(target, options);
 }
 
 /** 讀本機資料夾。不跟著符號連結走，免得被帶到套件外面 */

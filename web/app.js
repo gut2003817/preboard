@@ -4,9 +4,11 @@ import { maskText } from '../src/core/scan.js';
 import { runJob } from '../src/core/jobs.js';
 import { CAPABILITY_LABEL } from '../src/core/tool-rules.js';
 import { SEVERITIES, SEVERITY_LABEL } from '../src/core/catalog.js';
+import { verdict } from '../src/inspect/pass.js';
 
 const EXAMPLES = __EXAMPLES__;
 const SURVEY = __SURVEY__;
+const DEMO = __DEMO__;
 const $ = (id) => document.getElementById(id);
 const FIELDS = ['config', 'tools', 'lock'];
 
@@ -76,6 +78,8 @@ const SHAPES = {
   key: 'M14 11a9 9 0 1 0 .1 0M22 20h22v8M36 20v6',
   talk: 'M4 6h40v22H22l-9 9v-9H4zM14 17h20',
   wide: 'M4 5h40v30H4zM12 13h24v14H12z',
+  install: 'M6 18h36v18H6zM24 3v20M16 15l8 8 8-8',
+  code: 'M17 8 5 20l12 12M31 8l12 12-12 12M27 5l-6 30',
   link: 'M19 26a8 8 0 0 1 0-12l5-5a8 8 0 0 1 12 12M29 14a8 8 0 0 1 0 12l-5 5a8 8 0 0 1-12-12',
 };
 // 哪些發現值得畫成行李裡的紅色物品
@@ -109,7 +113,7 @@ function findingRow(f, open) {
       h('p', {}, f.why),
       h('p', {}, h('strong', {}, '怎麼處理：'), f.fix),
       ...(f.diff ?? []).map(diffBlock),
-      h('p', { class: 'place' }, f.where.path ? `規則 ${f.id}，第 ${f.where.line} 行，${f.where.path}` : `規則 ${f.id}`)));
+      h('p', { class: 'place' }, f.where.path ? `規則 ${f.id}，${f.where.path.startsWith('/') ? `第 ${f.where.line} 行，` : ''}${f.where.path}` : `規則 ${f.id}`)));
   row.open = open;
   return row;
 }
@@ -149,6 +153,7 @@ function render() {
   for (const id of ['results', 'keep', 'legend']) $(id).hidden = !report;
   if (!report) {
     $('fix').hidden = true;
+    $('unpack').hidden = true;
     bags.replaceChildren();
     return;
   }
@@ -210,33 +215,144 @@ async function showFix({ keepRows = false } = {}) {
   const mine = running;
   const { ok } = text.trim() ? await work('fix', { text, versions: Object.fromEntries(versions), envStyle: $('env-style').value }) : {};
   if (mine !== running) return;
+  offerUnpack(ok?.npm ?? []);
   $('fix').hidden = !ok || !(ok.changes.length || ok.advice.length);
   if ($('fix').hidden) return;
   $('fixed').value = ok.text;
   const pins = ok.changes.filter((c) => c.kind === 'pin').length;
   const secrets = ok.changes.length - pins;
   $('fix-note').textContent = ok.changes.length
-    ? `改了 ${[pins && `${pins} 處版本`, secrets && `${secrets} 處密鑰`].filter(Boolean).join('、')}。其他內容、排版和註解都沒動。${ok.blanks ? `還有 ${ok.blanks} 個版本要填，網頁不連網，所以查不到。` : ''}`
+    ? `改了 ${[pins && `${pins} 處版本`, secrets && `${secrets} 處密鑰`].filter(Boolean).join('、')}。其他內容、排版和註解都沒動。${ok.blanks ? `還有 ${ok.blanks} 個版本要填。` : ''}`
     : '沒有可以自動修的地方，下面這些要你自己決定。';
   // 正在打字時不重畫輸入框，游標才不會跳走
   if (keepRows) {
     ok.changes.forEach((c, i) => { const row = $('changes').children[i]; if (row) row.querySelector('ins').textContent = c.after; });
     return;
   }
-  $('changes').replaceChildren(...ok.changes.map(changeRow));
+  $('changes').replaceChildren(...ok.changes.map((c, i) => changeRow(c, i, ok.packages.find((p) => p.key === c.key))));
   $('advice').replaceChildren(...(ok.advice.length ? [h('h3', {}, '這些沒有改，要你決定'), h('ul', {}, ...ok.advice.map((a) => h('li', {}, h('strong', {}, [a.server, a.title].filter(Boolean).join('：')), h('span', {}, a.fix))))] : []));
 }
 
-function changeRow(c, i) {
+function changeRow(c, i, pkg) {
   const row = h('div', { class: 'change' },
     h('h3', {}, c.title, c.server ? h('span', { class: 'quiet' }, c.server) : null),
     h('p', { class: 'evidence' }, h('del', {}, c.before), h('ins', {}, c.after)));
   if (c.kind === 'pin') {
     const id = `version-${i}`;
-    row.append(h('p', { class: 'version' }, h('label', { for: id }, '要用的版本'), h('input', { id, inputmode: 'decimal', placeholder: '例如 1.2.3', autocomplete: 'off', oninput: (event) => { versions.set(c.key, event.target.value); showFix({ keepRows: true }); } })));
+    const input = h('input', { id, inputmode: 'decimal', placeholder: '例如 1.2.3', autocomplete: 'off', oninput: () => { versions.set(c.key, input.value); showFix({ keepRows: true }); } });
+    const status = h('span', { role: 'status', class: 'quiet' });
+    // 範例裡的套件是虛構的，拿去查只會找不到，甚至查到別人的同名套件
+    const look = view.mode === 'own' && pkg ? h('button', { type: 'button', onclick: async () => {
+      status.textContent = '查詢中';
+      const { ok, error } = await work('latest', pkg);
+      status.textContent = ok ? '這是目前的版本，內容還沒檢查過' : reason(error);
+      if (ok) { input.value = ok; input.dispatchEvent(new Event('input')); }
+    } }, '查目前版本') : null;
+    row.append(h('p', { class: 'version' }, h('label', { for: id }, '要用的版本'), input, look, status));
   } else row.append(h('p', { class: 'quiet' }, c.note));
   return row;
 }
+
+// ---- 登機證：拆開一個 npm 套件 ----
+const SIGNAL_SHAPE = { install: 'install', exec: 'exec', files: 'read', write: 'write', network: 'web', env: 'key', envAll: 'key', dynamic: 'code' };
+let pass = null;
+let looking = 0;
+
+const reason = (error) => (!error ? '程式遇到沒預料到的情況，請換一個套件試試。' : /^連不到/.test(error) ? `${error}。可能是網路不通，或這個網頁所在的平台不准連外` : error);
+
+function offerUnpack(names) {
+  const box = $('unpack');
+  box.hidden = view.mode !== 'own' || !names.length;
+  box.replaceChildren(h('h3', {}, '設定檔裡的套件，拆開來看過了嗎'), h('div', { class: 'actions' }, ...names.slice(0, 12).map((name) => h('button', { type: 'button', onclick: () => { setMode('package'); $('package-name').value = name; inspect('inspect', { name }); } }, name))));
+}
+
+async function inspect(job, input) {
+  const mine = ++looking;
+  const status = $('package-status');
+  pass = null;
+  $('pass').replaceChildren();
+  status.className = '';
+  status.textContent = job === 'inspect' ? '正在下載並讀程式碼，大的套件要等幾秒。' : '正在讀程式碼。';
+  const { ok, error, stack } = await work(job, input);
+  if (mine !== looking) return;
+  if (!ok) {
+    if (stack) console.warn(stack);
+    status.className = 'problem';
+    status.textContent = `${reason(error)}${/^連不到/.test(error) ? '。你可以改用 npm pack 下載 .tgz 檔，再選進來。' : ''}`;
+    return;
+  }
+  pass = ok;
+  status.textContent = '';
+  showPass();
+}
+
+const icon = (shape) => h('svg', { viewBox: '0 0 48 40', 'aria-hidden': 'true' }, h('path', { d: SHAPES[shape] }));
+const fact = (label, value) => h('div', {}, h('dt', {}, label), h('dd', {}, value));
+const named = (title, names, max = 12) => (names.length ? h('div', { class: 'names' }, h('h3', {}, title), h('p', {}, ...names.slice(0, max).map((n) => h('code', {}, n))),
+  names.length > max ? h('details', {}, h('summary', {}, `另外 ${names.length - max} 個`), h('p', {}, ...names.slice(max).map((n) => h('code', {}, n)))) : null) : null);
+
+function showPass() {
+  const { high, medium, low, info } = pass.counts;
+  const level = SEVERITIES.find((s) => s !== 'info' && pass.counts[s]) ?? 'none';
+  const source = { npm: 'npm，雜湊相符', file: '你選的檔案', example: '虛構的範例' }[pass.source.kind];
+  const status = h('span', { role: 'status' });
+  const ticket = h('article', { class: `ticket ${level}` },
+    h('div', { class: 'main-part' },
+      h('p', { class: 'quiet' }, pass.source.kind === 'example' ? '登機證，這是虛構的範例' : '登機證'),
+      h('h2', {}, pass.name || '沒有名稱的套件', h('span', {}, pass.version)),
+      h('p', {}, `${verdict(pass.counts)}。`),
+      h('dl', {}, fact('工具', `${pass.tools.length} 個`), fact('檔案', `${pass.fileCount} 個`), fact('直接相依', `${pass.dependencies} 個`), fact('來源', source))),
+    h('div', { class: 'stub' }, h('span', { class: 'mark', 'aria-hidden': 'true' }, STAMPS[level]), h('p', {}, `高 ${high}，中 ${medium}，低 ${low}，提示 ${info}`)));
+
+  const has = pass.signals.filter((s) => s.found);
+  const hasNot = pass.signals.filter((s) => !s.found);
+  const luggage = h('section', { 'aria-label': '行李' },
+    h('h2', { class: 'small' }, '程式碼裡出現的能力'),
+    h('ul', { class: 'luggage' }, ...has.map((s) => h('li', {}, icon(SIGNAL_SHAPE[s.key]), h('div', {}, h('strong', {}, s.label), h('span', {}, `${s.first}${s.count > 1 ? `，共 ${s.count} 處` : ''}`))))),
+    hasNot.length ? h('p', { class: 'quiet' }, `沒看到：${hasNot.map((s) => s.label).join('、')}。`) : null,
+    named('它的工具', pass.tools.map((t) => t.name)),
+    named('會讀的環境變數', pass.env),
+    named('程式裡出現的網址，不一定會連', pass.hosts));
+
+  const risks = pass.findings.filter((f) => f.id !== 'P05');
+  const checks = h('section', { 'aria-label': '檢查項目' },
+    h('h2', { class: 'small' }, '檢查項目'),
+    h('div', { class: 'rows' }, ...(risks.length ? risks.map((f, i) => findingRow(f, i === 0)) : [h('p', { class: 'quiet' }, '沒有要處理的項目。')])),
+    h('div', { class: 'unseen' }, h('h3', {}, '這次看不到的事'), h('ul', {}, ...pass.unseen.map((u) => h('li', {}, u.text)))),
+    h('div', { class: 'actions' },
+      pass.tools.length ? h('button', { type: 'button', class: 'main', onclick: takeTools }, '帶著工具清單去鎖定') : null,
+      h('button', { type: 'button', onclick: () => copy(passText(), null, status, '登機證') }, '複製登機證'), status),
+    pass.tools.length ? h('p', { class: 'quiet' }, '鎖定之後，下次更新再檢查一次，就能比出工具說明有沒有被改。') : null);
+  $('pass').replaceChildren(ticket, h('div', { class: 'columns' }, luggage, checks));
+}
+
+/** 把取出的工具放進工具清單，接著就能留鎖定檔。原本貼的設定檔會留著，範例則清掉 */
+async function takeTools() {
+  const text = JSON.stringify(pass.toolList, null, 2);
+  if (filled !== 'own') fill({});
+  setMode('own');
+  $('tools').value = text;
+  await check();
+  $('keep').scrollIntoView({ block: 'start' });
+}
+
+function passText() {
+  const has = pass.signals.filter((s) => s.found).map((s) => `${s.label}（${s.first}）`);
+  return [`登機證 ${pass.name}@${pass.version}`, `結論：${verdict(pass.counts)}`, `工具：${pass.tools.map((t) => t.name).join('、') || '找不到'}`, `程式碼裡出現的能力：${has.join('、') || '沒看到'}`, `這次看不到的事：${pass.unseen.map((u) => u.text).join('')}`, asText({ ...pass, message: '沒有發現已知問題。' })].join('\n');
+}
+
+$('lookup').addEventListener('submit', (event) => {
+  event.preventDefault();
+  const name = $('package-name').value.trim();
+  if (name) inspect('inspect', { name });
+  else $('package-name').focus();
+});
+$('package-example').addEventListener('click', () => inspect('inspectExample', { files: DEMO }));
+$('package-file').addEventListener('change', async (event) => {
+  const [file] = event.target.files;
+  if (file) inspect('inspectFile', { data: new Uint8Array(await file.arrayBuffer()), label: file.name });
+  event.target.value = '';
+});
 
 // ---- 真實套件的彙總圖 ----
 const ABILITIES = { env: '讀環境變數', files: '讀檔案', network: '連線到網路', write: '寫入或刪除檔案', exec: '執行其他程式', dynamic: '執行時才組出的程式碼', install: '安裝時執行腳本' };
@@ -305,9 +421,12 @@ function asText(r) {
 function setMode(mode) {
   view.mode = mode;
   document.body.dataset.mode = mode;
+  if (mode !== 'package') filled = mode;
   for (const button of $('modes').children) button.setAttribute('aria-pressed', String(button.dataset.mode === mode));
 }
 
+// 文字框裡現在是誰的內容。切去看套件再回來時，才不會把使用者貼的清掉
+let filled = '';
 function fill(values) {
   for (const id of FIELDS) $(id).value = values[id] ?? '';
   $('lock-field').open = Boolean(values.lock);
@@ -316,7 +435,13 @@ function fill(values) {
 for (const button of $('modes').children) {
   button.addEventListener('click', () => {
     const { mode } = button.dataset;
+    const back = mode === 'own' && filled === 'own';
     setMode(mode);
+    if (mode === 'package') {
+      if (!pass && !$('package-status').textContent) inspect('inspectExample', { files: DEMO });
+      return;
+    }
+    if (back) { check({ animate: false }); return; }
     fill(EXAMPLES[mode] ?? {});
     if (EXAMPLES[mode]) check();
     else {
@@ -333,7 +458,7 @@ for (const id of FIELDS) {
   // 改過範例之後就不再是範例
   $(id).addEventListener('input', () => setMode('own'));
 }
-for (const input of document.querySelectorAll('input[type=file]')) {
+for (const input of document.querySelectorAll('input[data-for]')) {
   input.addEventListener('change', async () => {
     const [file] = input.files;
     if (!file) return;

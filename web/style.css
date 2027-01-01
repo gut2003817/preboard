@@ -150,7 +150,62 @@ td { font-variant-numeric: tabular-nums; }
 footer { margin-top: 56px; border-top: 1px solid var(--line); padding-top: 18px; color: var(--soft); font-size: 15px; }
 footer p { max-width: 46em; }
 
+/* 檢查 npm 套件 */
+#package { display: none; margin-top: 26px; }
+body[data-mode="package"] #package { display: block; }
+body[data-mode="package"] :is(#belt, #work, #fix, #keep) { display: none; }
+#lookup > label { font: 400 26px/1.25 Huninn, "Noto Sans TC", "PingFang TC", sans-serif; display: block; }
+#lookup .row { display: flex; gap: 10px; margin: 14px 0 10px; max-width: 680px; }
+#lookup .row input { flex: 1; font: 17px/1.5 var(--mono); min-height: 52px; padding-inline: 16px; }
+#lookup .actions { margin: 4px 0 0 -8px; gap: 4px; }
+button.text { border: 0; color: var(--accent); padding-inline: 8px; }
+#package-status:not(:empty) { margin-top: 24px; font-size: 17px; }
+#package-status.problem { color: var(--high); }
+
+.ticket { display: grid; grid-template-columns: minmax(0, 1fr) 250px; margin-top: 24px; background: var(--panel); border-radius: 20px; overflow: hidden; }
+.ticket .main-part { padding: 26px 32px 28px; }
+.ticket h2 { font-size: clamp(26px, 3.6vw, 40px); overflow-wrap: anywhere; margin: 4px 0 8px; }
+.ticket h2 span { color: var(--soft); font-size: .6em; margin-left: 14px; }
+.ticket dl { display: flex; flex-wrap: wrap; gap: 14px 36px; margin: 22px 0 0; }
+.ticket dt { color: var(--soft); font-size: 14px; }
+.ticket dd { margin: 0; font-size: 18px; font-weight: 500; }
+/* 撕線上下各挖一個半圓，顏色和頁面底色一樣 */
+.stub { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 22px; padding: 24px 16px; border-left: 2px dashed var(--line); text-align: center; font-size: 15px; color: var(--soft); }
+.stub::before, .stub::after { content: ""; position: absolute; left: -14px; width: 26px; height: 26px; border-radius: 50%; background: var(--bg); }
+.stub::before { top: -13px; }
+.stub::after { bottom: -13px; }
+.mark { font: 400 28px/1 Huninn, "Noto Sans TC", sans-serif; letter-spacing: .08em; padding: 14px 18px 14px 21px; border: 3px solid; border-radius: 10px; transform: rotate(-5deg); color: var(--accent); }
+.ticket.high .mark { color: var(--high); }
+.ticket.medium .mark { color: var(--medium); }
+.ticket.low .mark { color: var(--soft); }
+
+.luggage { list-style: none; margin: 14px 0 12px; padding: 0; display: grid; gap: 14px; }
+.luggage li { display: flex; gap: 14px; align-items: center; }
+.luggage svg { width: 40px; height: 34px; flex: none; fill: var(--accent); fill-opacity: .2; stroke: var(--accent); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.luggage strong, .luggage span { display: block; line-height: 1.45; }
+.luggage strong { font-weight: 500; }
+.luggage span { font: 14px/1.5 var(--mono); color: var(--soft); overflow-wrap: anywhere; }
+.names { margin-top: 26px; }
+.names p { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.names code { font: 14px/1.5 var(--mono); background: var(--well); border-radius: 6px; padding: 3px 8px; overflow-wrap: anywhere; }
+.names summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; color: var(--accent); }
+.rows { margin-top: 12px; }
+.unseen { margin-top: 28px; }
+.unseen ul { margin: 8px 0 0; padding-left: 1.2em; color: var(--soft); }
+.unseen + .actions { margin-top: 24px; }
+#unpack { margin-top: 28px; }
+#unpack button { font-family: var(--mono); font-size: 15px; overflow-wrap: anywhere; }
+
 @media (max-width: 820px) {
+  #lookup .row { flex-direction: column; }
+  #lookup .row input { flex: none; }
+  .ticket { grid-template-columns: minmax(0, 1fr); }
+  .ticket .main-part { padding: 22px 20px 24px; }
+  .stub { border-left: 0; border-top: 2px dashed var(--line); flex-direction: row; justify-content: space-between; padding: 22px 20px; }
+  .stub::before, .stub::after { top: -14px; bottom: auto; left: -13px; }
+  .stub::after { left: auto; right: -13px; }
+  .mark { font-size: 20px; padding: 10px 12px 10px 14px; }
+
   header, .columns, .columns.even { grid-template-columns: minmax(0, 1fr); }
   header { gap: 12px; }
   #modes { margin-top: 22px; }

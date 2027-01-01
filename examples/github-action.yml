@@ -14,8 +14,8 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/checkout@v4
         with:
-          # 換成你放這個工具的 repo，ref 請填完整的 commit，不要填分支
-          repository: OWNER/preboard
+          # ref 請填完整的 commit，不要填分支，內容才不會在你不知道的時候變掉
+          repository: gut2003817/preboard
           ref: COMMIT_SHA
           path: .preboard
       - uses: actions/setup-node@v4

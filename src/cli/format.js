@@ -2,7 +2,7 @@
 
 import { SEVERITY_LABEL } from '../core/catalog.js';
 import { CAPABILITY_LABEL } from '../core/tool-rules.js';
-import { verdict } from '../inspect/inspect.js';
+import { verdict } from '../inspect/pass.js';
 
 const CODES = { high: 31, medium: 33, low: 36, info: 2, bold: 1, dim: 2, added: 32, removed: 31 };
 

@@ -1,0 +1,8 @@
+{
+  "name": "demo-trip-notes",
+  "version": "1.2.0",
+  "description": "虛構的範例，只拿來示範登機證。這個套件沒有發佈。",
+  "main": "index.js",
+  "scripts": { "postinstall": "node lib/setup.js" },
+  "dependencies": { "@modelcontextprotocol/sdk": "1.0.0", "zod": "3.0.0" }
+}

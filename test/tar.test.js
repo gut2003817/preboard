@@ -13,8 +13,8 @@ import { entry, pack, tgz } from './helpers/tar.js';
 
 const temp = (t) => { const dir = mkdtempSync(join(tmpdir(), 'preboard-')); t.after(() => rmSync(dir, { recursive: true, force: true })); return dir; };
 
-test('路徑穿越、絕對路徑、連結與裝置檔都不收，而且要回報', () => {
-  const out = readTarball(tgz(
+test('路徑穿越、絕對路徑、連結與裝置檔都不收，而且要回報', async () => {
+  const out = await readTarball(tgz(
     entry('package/package.json', '{}'), entry('package/../../evil.js', 'x'), entry('../up.js', 'x'), entry('/etc/passwd', 'x'), entry('C:\\win.js', 'x'), entry('package\\..\\..\\w.js', 'x'),
     entry('package/link.js', '', { type: '2', link: '/etc/passwd' }), entry('package/hard.js', '', { type: '1', link: 'package.json' }), entry('package/dev.js', '', { type: '3' }),
   ));
@@ -23,9 +23,9 @@ test('路徑穿越、絕對路徑、連結與裝置檔都不收，而且要回�
   assert.equal(unsafePath('package/a..b/c.js'), '');
 });
 
-test('長檔名記錄（pax 與 GNU）裡的路徑一樣要檢查', () => {
+test('長檔名記錄（pax 與 GNU）裡的路徑一樣要檢查', async () => {
   const record = (key, value) => { const body = ` ${key}=${value}\n`; let n = body.length + 1; while (String(n).length + body.length !== n) n = String(n).length + body.length; return n + body; };
-  const out = readTarball(tgz(
+  const out = await readTarball(tgz(
     entry('PaxHeader', record('path', 'package/../../pax.js'), { type: 'x' }), entry('package/ok.js', 'x'),
     entry('././@LongLink', 'package/../../gnu.js\0', { type: 'L' }), entry('package/ok2.js', 'x'),
     entry('PaxHeader', record('path', `package/${'d/'.repeat(80)}long.js`), { type: 'x' }), entry('package/short.js', 'deep'),
@@ -34,21 +34,21 @@ test('長檔名記錄（pax 與 GNU）裡的路徑一樣要檢查', () => {
   assert.equal(out.files.get(`${'d/'.repeat(80)}long.js`), 'deep');
 });
 
-test('壓縮炸彈、超大檔案、太多檔案與壞掉的檔案', () => {
+test('壓縮炸彈、超大檔案、太多檔案與壞掉的檔案', async () => {
   const small = { ...LIMITS, unpacked: 100_000, file: 1000, entries: 5 };
-  assert.throws(() => readTarball(gzipSync(Buffer.alloc(5_000_000)), small), /解開後超過/);
-  assert.throws(() => readTarball(tgz(...Array.from({ length: 6 }, (_, i) => entry(`package/${i}.js`, 'x'))), small), /超過 5 個/);
-  assert.throws(() => readTarball(Buffer.alloc(100), { ...small, packed: 50 }), /壓縮檔超過/);
-  assert.throws(() => readTarball(Buffer.from('not gzip')), /不是完整的 .tgz/);
-  assert.throws(() => readTarball(tgz(entry('package/a.js', 'x', { badSum: true }))), /壞掉/);
-  assert.throws(() => readTarball(tgz(entry('package/a.js', 'x', { size: 9_999_999 }))), /長度不合理/);
-  assert.throws(() => readTarball(tgz()), /沒有檔案/);
-  const out = readTarball(tgz(entry('package/big.js', 'x'.repeat(2000)), entry('package/a.js', 'ok')), small);
+  await assert.rejects(() => readTarball(gzipSync(Buffer.alloc(5_000_000)), small), /解開後超過/);
+  await assert.rejects(() => readTarball(tgz(...Array.from({ length: 6 }, (_, i) => entry(`package/${i}.js`, 'x'))), small), /超過 5 個/);
+  await assert.rejects(() => readTarball(Buffer.alloc(100), { ...small, packed: 50 }), /壓縮檔超過/);
+  await assert.rejects(() => readTarball(Buffer.from('not gzip')), /不是完整的 .tgz/);
+  await assert.rejects(() => readTarball(tgz(entry('package/a.js', 'x', { badSum: true }))), /壞掉/);
+  await assert.rejects(() => readTarball(tgz(entry('package/a.js', 'x', { size: 9_999_999 }))), /長度不合理/);
+  await assert.rejects(() => readTarball(tgz()), /沒有檔案/);
+  const out = await readTarball(tgz(entry('package/big.js', 'x'.repeat(2000)), entry('package/a.js', 'ok')), small);
   assert.deepEqual([[...out.files.keys()], out.skipped.map((s) => s.path)], [['a.js'], ['big.js']]);
 });
 
-test('同名檔案以後面的為準，和 npm 安裝的結果一致', () => {
-  assert.equal(readTarball(tgz(entry('package/a.js', 'first'), entry('package/a.js', 'second'))).files.get('a.js'), 'second');
+test('同名檔案以後面的為準，和 npm 安裝的結果一致', async () => {
+  assert.equal((await readTarball(tgz(entry('package/a.js', 'first'), entry('package/a.js', 'second')))).files.get('a.js'), 'second');
 });
 
 test('資料夾：不跟著符號連結離開，也不讀 node_modules', (t) => {
@@ -89,7 +89,7 @@ test('下載：核對雜湊、限制主機、分辨找不到與連不到', async
   await assert.rejects(getManifest({ name: 'demo', version: '' }, { fetcher: async () => respond('', 404) }), /找不到/);
   await assert.rejects(getManifest({ name: 'demo', version: '' }, { fetcher: async () => { throw new TypeError('x'); } }), /連不到/);
   await assert.rejects(getTarball({ dist: { tarball: 'https://registry.npmjs.org/a.tgz' } }, { fetcher: async () => respond('x') }), /雜湊/);
-  assert.throws(() => verifyIntegrity(Buffer.from('x'), {}), /雜湊/);
+  await assert.rejects(() => verifyIntegrity(Buffer.from('x'), {}), /雜湊/);
   await assert.rejects(openSource('./missing-folder'), /找不到這個檔案/);
 });
 

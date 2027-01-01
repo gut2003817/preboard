@@ -13,14 +13,32 @@
 <main>
   <header>
     <h1>登機前</h1>
-    <p>幫 AI 助理裝 MCP 伺服器之前，先看看它帶了什麼行李。貼上設定檔就會檢查。內容只留在這個瀏覽器。</p>
+    <p>幫 AI 助理裝 MCP 伺服器之前，先看看它帶了什麼行李。貼上設定檔，或輸入套件名稱就會檢查。設定檔只留在這個瀏覽器。</p>
   </header>
 
   <div id="modes" role="group" aria-label="選擇要看的內容">
     <button type="button" data-mode="risky" aria-pressed="true">有問題的範例</button>
     <button type="button" data-mode="clean" aria-pressed="false">乾淨的範例</button>
     <button type="button" data-mode="own" aria-pressed="false">貼上我的</button>
+    <button type="button" data-mode="package" aria-pressed="false">檢查 npm 套件</button>
   </div>
+
+  <section id="package" aria-label="檢查 npm 套件">
+    <form id="lookup" autocomplete="off">
+      <label for="package-name">還沒裝的套件，先拆開來看</label>
+      <div class="row">
+        <input id="package-name" placeholder="套件名@版本" spellcheck="false" autocapitalize="off" autocorrect="off" aria-describedby="package-help">
+        <button type="submit" class="main">檢查</button>
+      </div>
+      <p id="package-help" class="quiet">會從 npm 下載檔案，在這個瀏覽器裡讀程式碼，不安裝也不執行。沒寫版本就看最新版。</p>
+      <div class="actions">
+        <label class="file">改選 .tgz 檔<input type="file" accept=".tgz,.tar.gz,application/gzip" id="package-file"></label>
+        <button type="button" id="package-example" class="text">看虛構的範例</button>
+      </div>
+    </form>
+    <p id="package-status" role="status"></p>
+    <div id="pass"></div>
+  </section>
 
   <section id="belt" aria-label="檢查結果與伺服器的行李">
     <div id="verdict"><div><h2 id="headline" role="status"></h2><p id="subline"></p></div><span id="stamp" aria-hidden="true"></span></div>
@@ -28,7 +46,7 @@
     <p id="legend"><span class="dot hot"></span>要先處理的問題<span class="dot"></span>它說自己能做的事</p>
   </section>
 
-  <div class="columns">
+  <div class="columns" id="work">
     <form id="form" autocomplete="off">
       <div class="field">
         <div class="label"><label for="config">設定檔</label><label class="file">選檔案<input type="file" accept=".json,application/json" data-for="config"></label></div>
@@ -37,7 +55,7 @@
       </div>
       <div class="field">
         <div class="label"><label for="tools">工具清單</label><label class="file">選檔案<input type="file" accept=".json,application/json" data-for="tools"></label></div>
-        <p id="tools-help">tools/list 的回應，可以不填。沒有的話，用下面的命令直接從套件取出</p>
+        <p id="tools-help">tools/list 的回應，可以不填。沒有的話，到「檢查 npm 套件」從程式碼取出</p>
         <textarea id="tools" spellcheck="false" autocapitalize="off" aria-describedby="tools-help"></textarea>
       </div>
       <details id="lock-field">
@@ -56,6 +74,7 @@
       <h2 class="small">檢查項目</h2>
       <div id="filters" role="group" aria-label="依風險篩選"></div>
       <div id="list"></div>
+      <div id="unpack" hidden></div>
     </section>
   </div>
 
@@ -90,10 +109,10 @@
 
   <section id="cli" aria-labelledby="cli-title">
     <div class="intro">
-      <h2 id="cli-title">還沒裝？直接檢查套件</h2>
-      <p>命令列版會從 npm 下載套件，只讀程式碼，不安裝也不執行。它會列出工具、權限跡象和看不到的地方，工具清單也能存下來貼回這裡。</p>
+      <h2 id="cli-title">也可以在終端機檢查</h2>
+      <p>命令列版做一樣的檢查，還多了讀本機資料夾和 TypeScript 原始檔，也能放進 CI，有高風險時讓流程停下來。</p>
     </div>
-    <div class="command"><code id="command">node bin/preboard.js inspect 套件名@版本 --save-tools tools.json</code><button type="button" id="copy-command">複製</button></div>
+    <div class="command"><code id="command">node bin/preboard.js inspect 套件名@版本</code><button type="button" id="copy-command">複製</button></div>
   </section>
 
   <section id="survey" aria-labelledby="survey-title">
